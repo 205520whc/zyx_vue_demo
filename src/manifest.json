@@ -1,0 +1,19 @@
+{
+  "name": "正亦歆",
+  "appid": "__UNI__KANGYU",
+  "description": "家庭健康管家 · 交互演示",
+  "versionName": "0.1.0",
+  "versionCode": "10",
+  "transformPx": false,
+  "vueVersion": "3",
+  "h5": {
+    "router": { "mode": "hash", "base": "/" },
+    "title": "正亦歆 · 慢病预测"
+  },
+  "mp-weixin": {
+    "appid": "",
+    "setting": { "es6": true, "minified": true },
+    "usingComponents": true
+  },
+  "uniStatistics": { "enable": false }
+}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="186 890 304 268">
+  <defs>
+    <linearGradient id="mint" x1=".55" y1="0" x2=".4" y2="1">
+      <stop offset="0" stop-color="#acf9ca"/>
+      <stop offset="1" stop-color="#82ebb6"/>
+    </linearGradient>
+    <linearGradient id="jade" x1=".52" y1="0" x2=".4" y2="1">
+      <stop offset="0" stop-color="#15c398"/>
+      <stop offset=".55" stop-color="#049d78"/>
+      <stop offset="1" stop-color="#018468"/>
+    </linearGradient>
+    <linearGradient id="overlap" x1=".7" y1="0" x2=".3" y2="1">
+      <stop offset="0" stop-color="#29d1a1"/>
+      <stop offset="1" stop-color="#0bb388"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#mint)" d="M204 1151c-10 0 20-39 24-65 4-31-37-43-37-95 0-75 99-119 161-78l-23 238Z"/>
+  <path fill="url(#jade)" d="M352 913c58-14 113 18 107 76-2 14 9 20 23 40 7 10-3 13-11 16-9 3 5 14-3 21 7 10-6 9-3 21 7 42-43 5-60 29-6 8-8 25-10 35h-95l24-193Z"/>
+  <path fill="url(#overlap)" d="M352 913c20 20 32 47 28 78-2 13 8 23 20 40 8 14-16 12-15 20 0 5 5 8 0 14 5 8-5 8-3 19 4 34-39 8-53 27-6 8-9 27-12 40h-32c19-44 30-72 4-106-40-58 11-121 63-132Z"/>
+</svg>

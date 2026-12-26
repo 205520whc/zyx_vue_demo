@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="base" x1=".15" x2=".75" y2="1">
+      <stop stop-color="#e3c3ff"/><stop offset=".42" stop-color="#b384fb"/><stop offset="1" stop-color="#7847de"/>
+    </linearGradient>
+    <linearGradient id="shine" x2="1" y2=".02">
+      <stop stop-color="#7131d5" stop-opacity=".45"/><stop offset=".24" stop-color="#f3dcff" stop-opacity=".3"/>
+      <stop offset=".72" stop-color="#b691ff" stop-opacity=".1"/><stop offset="1" stop-color="#6738c7" stop-opacity=".36"/>
+    </linearGradient>
+    <rect id="a" x="5" y="45" width="24" height="41" rx="6"/>
+    <rect id="b" x="36" y="27" width="24" height="59" rx="6"/>
+    <rect id="c" x="67" y="10" width="24" height="76" rx="6"/>
+  </defs>
+  <g xmlns:xlink="http://www.w3.org/1999/xlink">
+    <g fill="url(#base)"><use xlink:href="#a"/><use xlink:href="#b"/><use xlink:href="#c"/></g>
+    <g fill="url(#shine)"><use xlink:href="#a"/><use xlink:href="#b"/><use xlink:href="#c"/></g>
+  </g>
+</svg>

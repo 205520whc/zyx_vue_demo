@@ -1,0 +1,31 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^uni-(.*)": "@dcloudio/uni-ui/lib/uni-$1/uni-$1.vue"
+    }
+  },
+  "pages": [
+    { "path": "pages/home/index", "style": { "navigationBarTitleText": "正亦歆 · 慢病预测" } },
+    { "path": "pages/archive/index", "style": { "navigationBarTitleText": "管理健康档案" } },
+    { "path": "pages/personal/index", "style": { "navigationBarTitleText": "编辑个人信息" } },
+    { "path": "pages/record/index", "style": { "navigationBarTitleText": "体检报告" } },
+    { "path": "pages/report/index", "style": { "navigationBarTitleText": "报告解析档案" } },
+    { "path": "pages/predict/index", "style": { "navigationBarTitleText": "小亦 AI" } },
+    { "path": "pages/risk/index", "style": { "navigationBarTitleText": "慢病风险评估报告" } },
+    { "path": "pages/chat/index", "style": { "navigationBarTitleText": "小亦 AI" } },
+    { "path": "pages/twin/index", "style": { "navigationBarTitleText": "数字孪生" } },
+    { "path": "pages/metrics/index", "style": { "navigationBarTitleText": "今日健康数据" } },
+    { "path": "pages/metrics/detail", "style": { "navigationBarTitleText": "健康数据详情" } },
+    { "path": "pages/devices/index", "style": { "navigationBarTitleText": "设备管理" } },
+    { "path": "pages/profile/index", "style": { "navigationBarTitleText": "我的家庭" } }
+  ],
+  "globalStyle": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f3faf9",
+    "rpxCalcMaxDeviceWidth": 480,
+    "rpxCalcBaseDeviceWidth": 390,
+    "rpxCalcIncludeWidth": 0
+  }
+}

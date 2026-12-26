@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="584 520 345 322">
+  <defs>
+    <linearGradient id="leaf" x1=".25" y1="0" x2=".56" y2="1">
+      <stop stop-color="#a3fdaa"/>
+      <stop offset=".55" stop-color="#44cd68"/>
+      <stop offset="1" stop-color="#009054"/>
+    </linearGradient>
+    <radialGradient id="ear" cx=".28" cy=".25" r=".82">
+      <stop stop-color="#a0ffa5"/>
+      <stop offset=".6" stop-color="#40ca72"/>
+      <stop offset="1" stop-color="#169252"/>
+    </radialGradient>
+    <radialGradient id="shell" cx=".39" cy=".31" r=".73">
+      <stop stop-color="#fff"/>
+      <stop offset=".55" stop-color="#f4f7f7"/>
+      <stop offset=".86" stop-color="#d0dede"/>
+      <stop offset="1" stop-color="#9ab8b5"/>
+    </radialGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#a8bfbd"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <radialGradient id="visor" cx=".41" cy=".43" r=".68">
+      <stop stop-color="#006859"/>
+      <stop offset=".75" stop-color="#00443f"/>
+      <stop offset="1" stop-color="#08816e"/>
+    </radialGradient>
+    <radialGradient id="shadow">
+      <stop stop-color="#174943" stop-opacity=".33"/>
+      <stop offset="1" stop-color="#174943" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="756" cy="818" rx="139" ry="22" fill="url(#shadow)"/>
+  <path fill="url(#leaf)" d="M756 610Q757 594 747 595C712 597 686 578 685 545Q685 539 693 538C732 531 760 552 764 589C775 544 803 525 852 525Q859 525 858 534C855 573 821 592 782 591Q769 591 768 610Z"/>
+  <path fill="#028749" opacity=".2" d="M685 543Q731 558 764 589Q797 552 857 528Q818 562 770 597L757 601Q725 566 685 543"/>
+  <ellipse cx="635" cy="716" rx="40" ry="53" fill="url(#ear)"/>
+  <ellipse cx="878" cy="716" rx="40" ry="53" fill="url(#ear)"/>
+  <path fill="url(#shell)" stroke="#c6d8d6" stroke-width="2" d="M622 720C622 640 663 603 755 603C850 603 892 641 892 716C892 796 852 821 757 821C663 821 622 798 622 720Z"/>
+  <path fill="url(#visor)" stroke="url(#rim)" stroke-width="5" d="M645 719C645 666 684 656 755 656C828 656 869 666 869 719C869 770 833 781 755 781C679 781 645 770 645 719Z"/>
+  <path fill="#fff" opacity=".66" d="M654 713Q658 673 711 670Q671 683 654 713"/>
+  <path fill="none" stroke="#adffd9" stroke-linecap="round" stroke-width="12" d="M684 725C690 703 721 703 728 725M786 725C793 703 823 703 830 725"/>
+</svg>

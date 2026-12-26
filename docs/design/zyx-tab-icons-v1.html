@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>正亦歆 · 底栏图标试搭</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#102f2b;background:#eff7f6;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main{max-width:460px;margin:auto}
+.comparison{padding:8px 12px 8px 0}
+.row{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;padding:8px 0}
+.mark{font-size:19px;color:#007760;font-weight:680;text-align:center}
+.bar{background:#fff;border-radius:14px;display:grid;grid-template-columns:repeat(4,1fr);padding:10px 5px 9px;box-shadow:0 2px 7px #082a2410}
+.tab{display:flex;align-items:center;justify-content:center;flex-direction:column;color:#536069;font-size:13.5px;font-weight:550;gap:1px;line-height:19px}
+.icon{width:34px;height:30px;display:grid;place-items:center}
+.art{display:block;background-image:url("zyx-tab-icons-v1.png");background-repeat:no-repeat}
+.tab img{display:block;width:28.6px;height:28.6px}
+.tab:first-child{color:#008775;font-weight:650}
+.try{margin:12px 12px 26px;padding:17px;background:white;border-radius:18px}
+h1{font-size:18px;margin:0 0 5px}
+p{margin:0 0 14px;color:#536069}
+.choose{display:grid;grid-template-columns:76px repeat(4,1fr);align-items:center;gap:6px;margin-top:12px;font-weight:600}
+button{color:#38625c;background:#edf6f5;border:0;border-radius:10px;padding:10px 0;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:white;background:#008772}
+#mixed{margin:0 -12px}
+#mixed .bar{border-radius:0;box-shadow:none}
+@media(max-width:410px){.row{grid-template-columns:34px minmax(0,1fr)}.comparison{padding-right:7px}.tab{font-size:12px}.mark{font-size:16px}}
+</style>
+</head>
+<body>
+<main>
+<section class="comparison" aria-label="四种图标搭配"></section>
+<section class="try">
+<h1>自由搭配</h1>
+<p>为两个入口各选一款，看看放在一起的效果。</p>
+<div id="mixed" aria-live="polite"></div>
+<div class="choose">数字孪生</div>
+<div class="choose">小亦 AI</div>
+</section>
+</main>
+<script>
+const pairs = {
+  A: [[339,316,342,296,32],[769,325,300,282,27]],
+  B: [[330,682,316,318,29],[756,681,345,322,31.5]],
+  C: [[338,1024,304,268,29],[755,1022,302,282,28]],
+  D: [[326,1369,286,312,29.5],[757,1369,304,288,28.5]]
+}
+const symbols = ['数字孪生','小亦 AI']
+const letters = Object.keys(pairs)
+function symbol(id,i){
+  const [x,y,w,h,size]=pairs[id][i], scale=size/Math.max(w,h)
+  const css='width:'+w*scale+'px;height:'+h*scale+'px;background-size:'+1024*scale+'px '+1536*scale+'px;background-position:'+(w/2-x)*scale+'px '+(h/2-y)*scale+'px'
+  return '<div class="tab"><span class="icon"><span class="art" style="'+css+'"></span></span>'+symbols[i]+'</div>'
+}
+function bar(a,b){
+  return '<div class="bar"><div class="tab"><span class="icon"><img alt="" src="../../src/static/icons/home.svg"></span>首页</div>'+symbol(a,0)+symbol(b,1)+'<div class="tab"><span class="icon"><img alt="" src="../../src/static/icons/person.svg"></span>我的</div></div>'
+}
+document.querySelector('.comparison').innerHTML=letters.map(l=>'<div class="row"><span class="mark">'+l+'</span>'+bar(l,l)+'</div>').join('')
+const current=['A','B']
+function update(){
+  document.getElementById('mixed').innerHTML=bar(...current)
+  document.querySelectorAll('.choose').forEach((group,i)=>group.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',button.textContent===current[i])))
+}
+document.querySelectorAll('.choose').forEach((group,i)=>{
+  for(const name of letters){
+    const option=document.createElement('button')
+    option.textContent=name
+    option.setAttribute('aria-label',symbols[i]+' '+name)
+    option.onclick=()=>{current[i]=name;update()}
+    group.appendChild(option)
+  }
+})
+update()
+</script>
+</body>
+</html>
