@@ -1,10 +1,32 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { onLoad, onShow } from '@dcloudio/uni-app'
+import FamilySwitch from '@/components/FamilySwitch.vue'
 import PageShell from '@/components/PageShell.vue'
+import { useAgentStore } from '@/stores/agent'
 import { useHealthStore } from '@/stores/health'
-import { openPage } from '@/utils/navigation'
+import { openConversation, openPage, takeRiskTarget } from '@/utils/navigation'
+import PredictionHistory from './PredictionHistory.vue'
 
 const store = useHealthStore()
+const agent = useAgentStore()
+const sections = [
+  { id: 'personal', label: '个人信息' },
+  { id: 'records', label: '历年体检报告' },
+  { id: 'predictions', label: 'AI 预测报告' },
+] as const
+const tab = ref<typeof sections[number]['id']>('personal')
+function selectTab(name?: string) {
+  tab.value = sections.find(section => section.id === name)?.id ?? 'personal'
+}
+onLoad(options => selectTab(options?.tab))
+onShow(() => {
+  const target = takeRiskTarget('archive')
+  if (target) selectTab(target.tab)
+})
+
+const predictionAction = computed(() => agent.active?.job ? '查看预测进度'
+  : agent.active?.draft ? '继续填写预测资料' : '开始新的 AI 预测')
 const latestFirst = computed(() => [...store.reports].reverse())
 const metrics = [
   { key: 'weight', label: '体重', unit: 'kg' },
@@ -23,8 +45,15 @@ function openRecord(id: string, edit = false) {
 
 <template>
   <PageShell mode="archive" title="管理健康档案">
-    <scroll-view class="list" scroll-y :show-scrollbar="false">
-      <view class="body">
+    <view class="members"><FamilySwitch compact /></view>
+    <view class="archive-tabs">
+      <button v-for="section in sections" :key="section.id" class="section"
+        :class="{ selected: tab === section.id }" :aria-pressed="tab === section.id"
+        @click="tab = section.id">{{ section.label }}</button>
+    </view>
+    <scroll-view :key="store.member.id + tab" class="list" scroll-y :show-scrollbar="false">
+      <PredictionHistory v-if="tab === 'predictions'" />
+      <view v-else-if="tab === 'personal'" class="body">
         <view class="card personal">
           <view class="heading">
             <text>个人信息</text>
@@ -38,6 +67,10 @@ function openRecord(id: string, edit = false) {
               <view class="label">{{ store.member.label }}</view>
               <view class="gender">{{ store.profile.gender }} · {{ store.member.age }} 岁</view>
             </view>
+          </view>
+          <view class="item">
+            <text class="key">出生年月</text>
+            <text>{{ store.profile.birthMonth.replace('-', ' 年 ') }} 月</text>
           </view>
           <view class="item">
             <text class="key">已确诊疾病</text>
@@ -55,8 +88,13 @@ function openRecord(id: string, edit = false) {
             <text class="key">过敏史</text>
             <text :class="{ muted: !store.profile.allergies || store.profile.allergies === '暂不清楚' }">{{ store.profile.allergies || '未填写' }}</text>
           </view>
+          <view class="item">
+            <text class="key">家族病史</text>
+            <text :class="{ muted: !store.profile.familyHistory || store.profile.familyHistory === '暂不清楚' }">{{ store.profile.familyHistory || '未填写' }}</text>
+          </view>
         </view>
-
+      </view>
+      <view v-else class="body">
         <view class="card comparison">
           <view class="heading">
             <image class="trend" src="/static/icons/compare.svg" mode="aspectFit" />
@@ -100,8 +138,9 @@ function openRecord(id: string, edit = false) {
         </view>
       </view>
     </scroll-view>
-    <view class="actions">
-      <button class="upload" @click="openPage('report')"><view class="plus" />上传报告单</button>
+    <view v-if="tab !== 'personal'" class="actions">
+      <button v-if="tab === 'records'" class="upload" @click="openPage('report')"><view class="plus" />上传报告单</button>
+      <button v-else class="predict" @click="openConversation('predict')">{{ predictionAction }}</button>
     </view>
   </PageShell>
 </template>
@@ -109,8 +148,21 @@ function openRecord(id: string, edit = false) {
 <style lang="scss" scoped>
 $teal: #007c66;
 $line: 1px solid #e1eaeb;
+.members { flex: none; padding: 4rpx 29rpx 24rpx; }
+.archive-tabs {
+  flex: none; display: flex; justify-content: space-between; padding: 0 36rpx;
+  background: #fff; border-radius: 28rpx 28rpx 0 0; border-bottom: $line;
+}
+.section {
+  position: relative; color: #586671; font-size: 32rpx; line-height: 96rpx; font-weight: 550;
+  &.selected { color: $teal; font-weight: 700; }
+  &.selected::before {
+    content: ''; position: absolute; bottom: 5rpx; left: 0; right: 0;
+    height: 6rpx; border-radius: 4rpx; background: #00977b;
+  }
+}
 .list { flex: 1; min-height: 0; height: 0; }
-.body { padding: 12rpx 25rpx 26rpx; color: #121919; }
+.body { padding: 22rpx 25rpx calc(26rpx + var(--safe-bottom, 0px)); color: #121919; }
 .card {
   padding: 16rpx 26rpx 13rpx;
   border-radius: 31rpx;
@@ -127,13 +179,13 @@ $line: 1px solid #e1eaeb;
   display: flex; align-items: center; margin-left: auto; padding-left: 24rpx;
   font-size: 30rpx; color: $teal; line-height: 62rpx; font-weight: 600;
 }
-.identity { display: flex; align-items: center; gap: 29rpx; margin: 9rpx 0 6rpx 6rpx; }
+.identity { display: flex; align-items: center; gap: 29rpx; margin: 22rpx 0 26rpx 6rpx; }
 .avatar { width: 116rpx; height: 116rpx; border-radius: 50%; }
 .label { font-size: 40rpx; font-weight: 700; }
 .gender { font-size: 29rpx; color: #54636c; }
 .item {
-  display: flex; align-items: center; min-height: 61rpx; padding: 8rpx 0;
-  font-size: 28rpx; line-height: 1.4; font-weight: 520; word-break: break-all;
+  display: flex; align-items: center; min-height: 96rpx; padding: 15rpx 0;
+  font-size: 30rpx; line-height: 1.4; font-weight: 520; word-break: break-all;
   & + & { border-top: $line; }
 }
 .key { flex: none; width: 232rpx; color: #4f5d66; }
@@ -176,7 +228,7 @@ $line: 1px solid #e1eaeb;
   padding: 21rpx 32rpx calc(23rpx + var(--safe-bottom, 0px));
   background: white; box-shadow: 0 -6rpx 20rpx #207a680d; border-radius: 32rpx 32rpx 0 0;
 }
-.upload {
+.upload, .predict {
   display: flex; align-items: center; justify-content: center; gap: 18rpx; width: 100%;
   font-size: 37rpx; font-weight: 660; line-height: 92rpx; color: white;
   background: linear-gradient(110deg, #00a389, #008977); border-radius: 24rpx;

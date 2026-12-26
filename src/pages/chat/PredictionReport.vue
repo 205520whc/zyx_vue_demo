@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { diseases, useHealthStore } from '@/stores/health'
+import { riskColors, riskIcons } from '@/utils/risks'
 
 const props = defineProps<{ risks: number[]; caption?: string }>()
 const emit = defineEmits<{ open: []; ask: [text: string] }>()
 const store = useHealthStore()
 const who = computed(() => store.member.id === 'self' ? '您' : store.member.label)
-const icons = ['/static/icons/lungs.svg', '/static/icons/heart.svg', '/static/art/heartbeat.png']
-// Match the full report's scale and show it next to the chart.
+// Keep the chat card compact. The report link opens the full list.
+const featured = diseases.slice(0, 3)
 const scale = computed(() => Math.max(10, Math.ceil(Math.max(...props.risks) / 10) * 10))
 
 function ask(index: number) {
@@ -28,12 +29,12 @@ function ask(index: number) {
         <text class="badge">模拟数据</text>
       </view>
       <button
-        v-for="(name, index) in diseases" :key="name"
-        class="risk-row" :class="'risk-' + index"
+        v-for="(name, index) in featured" :key="name"
+        class="risk-row" :style="{ color: riskColors[index] }"
         :aria-label="name + ' ' + risks[index] + '%，询问小亦 AI'"
         @click="ask(index)"
       >
-        <image class="organ" :src="icons[index]" mode="aspectFit" />
+        <image class="organ" :src="riskIcons[index]" mode="aspectFit" />
         <text class="disease">{{ name }}</text>
         <view class="track">
           <view class="bar" :style="{ width: risks[index] / scale * 100 + '%' }" />
@@ -87,9 +88,6 @@ function ask(index: number) {
   min-height: 88rpx;
   padding: 0 6rpx;
   text-align: left;
-  color: #f57c0a;
-  &.risk-1 { color: #00a383; }
-  &.risk-2 { color: #287ff4; }
 }
 .organ { width: 68rpx; height: 68rpx; flex: none; margin-right: 23rpx; }
 .disease {

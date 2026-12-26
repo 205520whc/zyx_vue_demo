@@ -24,10 +24,9 @@ export interface Archive {
   reports: HealthReport[]
 }
 
-export function ageFromBirth(birthMonth: string) {
+export function ageFromBirth(birthMonth: string, at = new Date()) {
   const [year, month] = birthMonth.split('-').map(Number)
-  const now = new Date()
-  return now.getFullYear() - year - Number(now.getMonth() + 1 < month)
+  return at.getFullYear() - year - Number(at.getMonth() + 1 < month)
 }
 
 export const memberIds = ['self', 'dad', 'mom'] as const

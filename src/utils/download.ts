@@ -1,3 +1,4 @@
+import type { Prediction } from '@/stores/agent'
 import type { Assessment, Member } from '@/stores/health'
 
 export function reportFields(member: Member, assessment: Assessment | null) {
@@ -14,12 +15,13 @@ export function reportFields(member: Member, assessment: Assessment | null) {
 
 // #ifdef H5
 import { diseases } from '@/stores/health'
+import { changeLabel, reportDate, reportTime, riskColors } from './risks'
 
-const title = '慢病风险评估报告'
 let generating = false
+const stamp = (created: number) => reportDate(created) + ' ' + reportTime(created)
 
 // Render with local Chinese fonts so the PDF does not need a remote font service.
-function drawPage(member: Member, assessment: Assessment | null, created: number) {
+function drawPage(title: string, member: Member, assessment: Assessment | null, created: number, previous?: Prediction) {
   const page = document.createElement('canvas')
   page.width = 595 * 3
   page.height = 842 * 3
@@ -51,56 +53,70 @@ function drawPage(member: Member, assessment: Assessment | null, created: number
   rect(0, 0, 595, 842, '#ffffff')
   rect(0, 0, 595, 7, teal)
   text('正亦歆 · 慢病预测', 42, 42, 13, teal, 600)
-  text('模拟报告    ' + new Date(created).toLocaleDateString('zh-CN'), 553, 42, 11, muted, 400, true)
+  text('模拟报告    ' + stamp(created), 553, 42, 11, muted, 400, true)
   text(title, 42, 85, 28, ink, 700)
-  text(member.name + '（' + member.label + '）', 553, 86, 14, ink, 500, true)
+  text(member.name + '（' + member.label + '）', 553, 86, 14, ink, 500, true, 205)
   rect(42, 115, 511, 1, line)
 
   const population = member.risks.every(Number.isInteger) ? 100 : 1000
   const scale = Math.max(10, Math.ceil(Math.max(...member.risks) / 10) * 10)
-  const colors = ['#d36e12', '#008474', '#2179ba']
-  section('01', '未来 3 年发病风险', '条形图范围 0–' + scale + '%', 148)
-  text('评估项目', 42, 182, 11, muted)
-  text('示例概率', 363, 182, 11, muted, 400, true)
-  text('每 ' + population + ' 人中预计发病人数', 553, 182, 11, muted, 400, true)
+  section('01', '未来 3 年发病风险', previous ? '两次评估的变化量以百分点表示' : '条形图范围 0–' + scale + '%', 145)
+  text('评估项目', 42, 174, 11, muted)
+  if (previous) {
+    text(stamp(previous.created), 270, 174, 11, muted, 400, true)
+    text(stamp(created), 411, 174, 11, muted, 400, true)
+    text('变化', 553, 174, 11, muted, 400, true)
+  } else {
+    text('示例概率', 363, 174, 11, muted, 400, true)
+    text('每 ' + population + ' 人中预计发病人数', 553, 174, 11, muted, 400, true)
+  }
   diseases.forEach((disease, index) => {
     const score = member.risks[index]
-    const y = 213 + index * 37
-    text(disease, 42, y, 14, ink, 600)
-    rect(124, y - 4, 176, 8, '#ebf0f1')
-    rect(124, y - 4, 176 * score / scale, 8, colors[index])
-    text(score + '%', 363, y, 16, colors[index], 700, true)
-    text('约 ' + Math.round(population * score / 100) + ' 人', 553, y, 13, ink, 500, true)
+    const y = 199 + index * 27
+    text(disease, 42, y, 13, ink, 600)
+    if (previous) {
+      const from = previous.member.risks[index]
+      text(from + '%', 270, y, 14, muted, 500, true)
+      text(score + '%', 411, y, 15, riskColors[index], 700, true)
+      text(changeLabel(score, from), 553, y, 12, ink, 500, true)
+    } else {
+      rect(130, y - 4, 170, 8, '#ebf0f1')
+      rect(130, y - 4, 170 * score / scale, 8, riskColors[index])
+      text(score + '%', 363, y, 15, riskColors[index], 700, true)
+      text('约 ' + Math.round(population * score / 100) + ' 人', 553, y, 13, ink, 500, true)
+    }
   })
-  rect(42, 311, 511, 1, line)
+  rect(42, 355, 511, 1, line)
 
-  section('02', '本次评估资料', assessment ? '已核对' : '来自健康档案', 343)
-  rect(42, 364, 511, 122, '#f3f8f8')
-  rect(58, 425, 479, 1, line)
+  const confirmed = !!assessment?.answers.length
+  section('02', '本次评估资料', confirmed ? '已核对' : '示例档案', 381)
+  rect(42, 402, 511, 105, '#f3f8f8')
+  rect(58, 454, 479, 1, line)
   reportFields(member, assessment).forEach(({ label, value }, i) => {
     const x = 58 + (i % 3) * 168
-    const y = 384 + Math.floor(i / 3) * 61
+    const y = 418 + Math.floor(i / 3) * 52
     text(label, x, y, 11, muted)
-    text(value, x, y + 22, 14, ink, 600)
+    text(value, x, y + 20, 14, ink, 600)
   })
 
-  if (assessment?.answers.length) {
-    section('03', '问答记录', '本次确认的回答', 518)
+  if (confirmed && assessment) {
+    section('03', '问答记录', '本次确认的回答', 534)
     assessment.answers.forEach(({ question, answer }, index) => {
-      const y = 551 + index * 30
+      const y = 563 + index * 26
       text(question, 43, y, 12, muted, 400, false, 295)
       text(answer, 553, y, 12, ink, 600, true, 196)
-      rect(42, y + 15, 511, 1, line)
+      rect(42, y + 13, 511, 1, line)
     })
   } else {
-    section('03', '继续完善资料', '', 518)
-    text('当前报告展示家庭档案中的示例数据。', 43, 552)
-    text('在首页点击“开始新的 AI 预测”，跟随小亦 AI 填写资料，确认后可在此查看问答记录。', 43, 581)
+    section('03', '继续完善资料', '', 534)
+    text('当前报告展示家庭档案中的示例数据。', 43, 565)
+    text('在首页点击“开始新的 AI 预测”，跟随小亦 AI 填写资料，确认后可在此查看问答记录。', 43, 594)
   }
 
   rect(42, 650, 511, 67, '#e4f5f2')
   text('小亦 AI 解读', 58, 670, 12, teal, 600)
-  text('预计人数基于情况相似的人群，无法确定某个人是否会发病。三种疾病的概率不能相加。', 58, 695, 11)
+  text(previous ? '变化量是本次与所选日期的概率之差。示例变化不代表实际健康状况的变化。' :
+    '预计人数基于情况相似的人群，无法确定某个人是否会发病。各项概率不能相加。', 58, 695, 11)
   rect(42, 731, 511, 51, '#fff6e7')
   text('仅供产品演示', 58, 748, 11, '#925713', 600)
   text('以上概率为预设示例，未调用真实预测模型，不能作为诊断或治疗依据。', 58, 768, 11, '#80521e')
@@ -109,12 +125,13 @@ function drawPage(member: Member, assessment: Assessment | null, created: number
   return page
 }
 
-async function savePdf(member: Member, assessment: Assessment | null, created: number) {
+async function savePdf(member: Member, assessment: Assessment | null, created: number, previous?: Prediction) {
   const { PDFDocument, PageSizes } = await import('./pdf')
+  const title = previous ? '慢病风险对比报告' : '慢病风险评估报告'
   const pdf = await PDFDocument.create()
   pdf.setTitle(title + '（' + member.label + '）· 模拟报告')
   const page = pdf.addPage(PageSizes.A4)
-  const canvas = drawPage(member, assessment, created)
+  const canvas = drawPage(title, member, assessment, created, previous)
   const jpg = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Canvas export failed')), 'image/jpeg', .98)
   })
@@ -124,22 +141,26 @@ async function savePdf(member: Member, assessment: Assessment | null, created: n
   const url = URL.createObjectURL(new Blob([await pdf.save()], { type: 'application/pdf' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = '正亦歆-' + title + '-' + member.label + '-演示.pdf'
+  const dates = (previous ? stamp(previous.created) + '-' : '') + stamp(created)
+  link.download = '正亦歆-' + title + '-' + member.label + '-' + dates.replace(/:/g, '') + '-演示.pdf'
   document.body.appendChild(link)
   link.click()
   link.remove()
-  // Give mobile browsers time to start the download before releasing the Blob.
   setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
 // #endif
 
-export async function downloadReport(member: Member, assessment: Assessment | null, created = Date.now()) {
+export function downloadComparison(current: Prediction, previous: Prediction) {
+  return downloadReport(current.member, current.assessment, current.created, previous)
+}
+
+export async function downloadReport(member: Member, assessment: Assessment | null, created = Date.now(), previous?: Prediction) {
   // #ifdef H5
   if (generating) return
   generating = true
   uni.showLoading({ title: '生成报告中', mask: true })
   try {
-    await savePdf(member, assessment, created)
+    await savePdf(member, assessment, created, previous)
     uni.hideLoading()
   } catch (error) {
     uni.hideLoading()

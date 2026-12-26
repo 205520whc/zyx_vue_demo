@@ -2,7 +2,8 @@
 import { computed, ref } from 'vue'
 import { useHealthStore } from '@/stores/health'
 import { useAgentStore, type Message } from '@/stores/agent'
-import { openPage } from '@/utils/navigation'
+import { openPage, openRecords, openRiskReport } from '@/utils/navigation'
+import { reportLabel } from '@/utils/risks'
 import PredictionReport from './PredictionReport.vue'
 
 const props = defineProps<{ message: Message }>()
@@ -21,7 +22,17 @@ const checklist = [
 const completed = computed(() => checklist.filter(item => store.tasks[item.key]).length)
 
 function fullReport() {
-  uni.navigateTo({ url: '/pages/risk/index?report=' + (props.message.reportId || 'sample') })
+  openRiskReport(report.value?.id ?? agent.reports[0].id)
+}
+function askReport(text: string) {
+  const thread = agent.active
+  if (thread && report.value && !thread.draft && !thread.job) {
+    thread.reportId = report.value.id
+    thread.focus = 'risk'
+    delete thread.previousId
+    delete thread.disease
+  }
+  emit('ask', text)
 }
 function preview() {
   if (!file.value) return
@@ -82,7 +93,7 @@ function showTrend() {
     <view v-if="message.card === 'data' || message.card === 'lab'" class="links">
       <button v-if="message.card === 'data'" class="link" @click="openPage('metrics')">查看 11 项健康数据 〉</button>
       <template v-else>
-        <button class="link" @click="openPage('archive')">查看历年体检</button>
+        <button class="link" @click="openRecords">查看历年体检</button>
         <button class="link" @click="openPage('report')">解析示例报告 〉</button>
       </template>
     </view>
@@ -98,7 +109,8 @@ function showTrend() {
       </view>
     </view>
     <PredictionReport v-if="message.card === 'report'" :risks="report?.member.risks ?? store.member.risks"
-      :caption="report ? '' : '这是' + store.owner + '的风险预测示例。'" @open="fullReport" @ask="emit('ask', $event)" />
+      :caption="report ? store.owner + '的风险报告 · ' + reportLabel(report, agent.reports) : '这是' + store.owner + '的风险预测示例。'"
+      @open="fullReport" @ask="askReport" />
   </view>
 </template>
 

@@ -1,7 +1,9 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { memberIds, type MemberId } from './archive'
-import { useHealthStore, type Assessment, type Member } from './health'
+import { diseases, useHealthStore, type Assessment, type Member } from './health'
+import { exampleReports } from './predictionSamples'
+import { changeLabel, comparisonSummary, reportLabel } from '@/utils/risks'
 import { metricReading } from './wearables'
 import { savedResponses, type Measurements } from '@/pages/predict/questions'
 import type { MetricSelection } from '@/pages/chat/metricReply'
@@ -36,6 +38,8 @@ export interface Thread {
   job?: Prediction
   metric?: MetricSelection & { date: string; reading: string; device: string; label: string }
   reportId?: string
+  previousId?: string
+  disease?: number
   focus?: 'lab' | 'tasks' | 'data' | 'risk'
 }
 interface Journal {
@@ -78,8 +82,11 @@ export const useAgentStore = defineStore('agent', () => {
     id: t.id, title: t.title, updated: t.updated,
     status: t.job ? '预测中' : t.draft ? '待继续' : undefined,
   })).sort((a, b) => b.updated - a.updated))
-  const reports = computed(() => journal.value.reports)
-  const latestRisks = computed(() => reports.value[0]?.member.risks ?? health.member.risks)
+  // Keep example reports separate from submitted questionnaires. They should
+  // neither override saved answers nor be copied into every local conversation.
+  const examples = { self: exampleReports('self'), dad: exampleReports('dad'), mom: exampleReports('mom') }
+  const reports = computed(() => [...journal.value.reports, ...examples[memberId.value]]
+    .sort((a, b) => b.created - a.created))
   const stage = ref(0)
   let ticker: ReturnType<typeof setInterval> | undefined
   // File paths belong to this runtime only, never to the saved journal.
@@ -95,11 +102,31 @@ export const useAgentStore = defineStore('agent', () => {
   function restore() {
     for (const member of health.members) {
       const saved = uni.getStorageSync(storageKey(member.id))
+      const validReport = (r: Prediction) => r?.member?.id === member.id && typeof r.id === 'string'
+        && Number.isFinite(r.created) && Array.isArray(r.assessment?.answers)
+        && Array.isArray(r.member.risks) && r.member.risks.every(Number.isFinite)
       const valid = Array.isArray(saved?.threads) && Array.isArray(saved?.reports)
-        && saved.threads.every((t: Thread) => t && typeof t.id === 'string' && Array.isArray(t.messages) &&
-          (!t.job || t.job.member?.id === member.id && Number.isFinite(t.job.created)))
-        && saved.reports.every((r: Prediction) => r?.member?.id === member.id)
-      journals[member.id] = valid ? saved : initialJournal(member)
+      const restored: Journal = valid ? saved : initialJournal(member)
+      // v1 reports and in-flight jobs contained only the first three demo
+      // scores. Preserve those values and their dates, ids and conversations.
+      function upgrade(report: Prediction) {
+        const values = report.member.risks
+        if (values.length < member.risks.length) {
+          report.member.risks = values.concat(member.risks.slice(values.length))
+        }
+      }
+      restored.reports = restored.reports.filter(validReport)
+      restored.reports.forEach(upgrade)
+      restored.threads = restored.threads.filter(t => t && typeof t.id === 'string' && Array.isArray(t.messages)
+        && (!t.job || validReport(t.job)))
+      for (const thread of restored.threads) {
+        if (thread.job) upgrade(thread.job)
+        if (thread.reportId === 'sample') thread.reportId = examples[member.id][0].id
+        for (const msg of thread.messages) {
+          if (msg.reportId === 'sample') msg.reportId = examples[member.id][0].id
+        }
+      }
+      journals[member.id] = restored
     }
     resumeJobs()
   }
@@ -181,11 +208,16 @@ export const useAgentStore = defineStore('agent', () => {
   function findReport(id?: string) {
     return reports.value.find(r => r.id === id)
   }
-  function showReport(id = reports.value[0]?.id ?? 'sample', text?: string) {
-    const t = active.value ?? create(health.owner + '的风险报告')
+  function showReport(id = reports.value[0].id, text?: string) {
+    const report = findReport(id) ?? reports.value[0]
+    const t = active.value ?? create(health.owner + '的风险报告 · ' + reportLabel(report, reports.value))
+    if (t.reportId !== report.id) {
+      delete t.previousId
+      delete t.disease
+    }
     t.focus = 'risk'
-    t.reportId = id
-    append({ text, card: 'report', reportId: id })
+    t.reportId = report.id
+    append({ text, card: 'report', reportId: report.id })
   }
   function openTopic(topic: 'risk' | 'tasks' | 'predict', reportId?: string) {
     if (topic === 'predict') return startPrediction(true)
@@ -196,22 +228,48 @@ export const useAgentStore = defineStore('agent', () => {
       append({ card: 'tasks', reply: '这是今天的健康任务，点击一项可以更新打卡进度。' }, '今日健康任务')
       return
     }
-    const id = reportId || reports.value[0]?.id || 'sample'
+    const id = reportId || reports.value[0].id
     const existing = journal.value.threads.find(t => t.reportId === id && !t.draft && !t.job)
     if (existing) {
       existing.focus = 'risk'
+      delete existing.previousId
+      delete existing.disease
       select(existing.id)
       return
     }
     select()
     showReport(id)
   }
+  function discussReport(id: string, context: { disease: number } | { previousId: string }) {
+    const report = findReport(id)
+    if (!report) return
+    const label = reportLabel(report, reports.value)
+    openTopic('risk', id)
+    const t = active.value!
+    let reply: string
+    if ('disease' in context) {
+      const i = context.disease
+      t.disease = i
+      const score = report.member.risks[i]
+      const previous = reports.value[reports.value.indexOf(report) + 1]
+      const delta = previous ? '，较上次' + changeLabel(score, previous.member.risks[i]) : ''
+      reply = label + ' 的' + diseases[i] + '预测概率为 ' + score + '%' + delta + '。想了解这个概率的含义，还是评估所用的资料？'
+    } else {
+      const previous = findReport(context.previousId)
+      if (!previous) return
+      t.previousId = previous.id
+      reply = reportLabel(previous, reports.value) + ' → ' + label + '\n' +
+        comparisonSummary(report, previous, diseases.length, '与所选日期相比')
+    }
+    if (t.messages[t.messages.length - 1]?.reply !== reply) append({ reply })
+    else save()
+  }
   function startPrediction(freshThread = false, text?: string) {
     const current = active.value
     if (current?.job || current?.draft) return
     const t = !freshThread && current ? current : create(health.owner + '的慢病预测')
     const who = memberId.value === 'self' ? '您' : health.owner
-    const choices = savedResponses(who, reports.value[0]?.assessment.answers ?? [])
+    const choices = savedResponses(who, journal.value.reports[0]?.assessment.answers ?? [])
     const missing = choices.findIndex(answer => !answer)
     if (text) t.messages.push({ text })
     t.source = measurements(health.member)
@@ -268,6 +326,8 @@ export const useAgentStore = defineStore('agent', () => {
         journals[id].reports.sort((a, b) => b.created - a.created)
         delete t.job
         t.reportId = job.id
+        delete t.previousId
+        delete t.disease
         t.focus = 'risk'
         t.messages.push({ card: 'answers', reportId: job.id }, { card: 'report', reportId: job.id })
         t.updated = job.created + 3 * phaseTime
@@ -288,7 +348,7 @@ export const useAgentStore = defineStore('agent', () => {
   refreshSource()
   watch(() => health.member, refreshSource)
   return {
-    active, history, reports, latestRisks, stage, previews, reset, select, rename, remove, append, attach,
-    openTopic, openMetric, findReport, showReport, startPrediction, updateDraft, submit, resumeJobs,
+    active, history, reports, stage, previews, reset, select, rename, remove, append, attach,
+    openTopic, openMetric, findReport, showReport, discussReport, startPrediction, updateDraft, submit, resumeJobs,
   }
 })

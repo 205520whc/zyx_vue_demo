@@ -6,14 +6,15 @@ import {
 } from './archive'
 
 // Fictional fixed results. The device readings and questionnaire do not compute risk.
-export const diseases = ['慢阻肺', '冠心病', '心衰']
+// The first three are the featured risks on home, in the archive and on the twin.
+export const diseases = ['慢阻肺', '冠心病', '心衰', '2 型糖尿病', '慢性肾病', '脑卒中']
 const samples = {
-  self: { ldl: '2.51', concern: '血脂', risks: [2, 1, 0.5] },
-  dad: { ldl: '3.59', concern: '血脂', risks: [6, 4, 2] },
-  mom: { ldl: '3.86', concern: '血糖、血脂和血压', risks: [3, 5, 2.5] },
+  self: { ldl: '2.51', concern: '血脂', risks: [2, 1, 0.5, 0.4, 0.3, 0.2] },
+  dad: { ldl: '3.59', concern: '血脂', risks: [6, 4, 2, 1.8, 1.5, 1] },
+  mom: { ldl: '3.86', concern: '血糖、血脂和血压', risks: [3, 5, 2.5, 2.2, 1.8, 1.2] },
 }
 
-function memberFromArchive(id: MemberId, { profile, reports }: Archive) {
+export function memberFromArchive(id: MemberId, { profile, reports }: Archive) {
   const latest = reports[reports.length - 1]
   return {
     ...latest, ...samples[id], id, label: profile.label,

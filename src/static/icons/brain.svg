@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <defs>
+    <radialGradient id="brain" cx=".43" cy=".23" r=".84">
+      <stop stop-color="#ffd5da"/>
+      <stop offset=".46" stop-color="#ffa4aa"/>
+      <stop offset=".84" stop-color="#ff757e"/>
+      <stop offset="1" stop-color="#eb525f"/>
+    </radialGradient>
+    <linearGradient id="base" x2="0" y2="1">
+      <stop stop-color="#e03f54"/>
+      <stop offset="1" stop-color="#ff8790"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#base)" d="M34 48Q39 62 48 61L56 70Q65 72 61 61Q71 57 66 45Z"/>
+  <path fill="url(#brain)" d="M4 34Q4 26 12 23Q15 13 27 13Q33 5 45 10Q57 8 61 18Q72 19 72 30Q82 39 73 48Q70 56 58 54Q53 57 45 54Q37 62 27 55Q19 58 13 52Q0 50 4 34Z"/>
+  <path d="M13 23Q28 19 25 31M26 14Q25 19 32 21M45 10C41 14 47 22 38 24Q28 29 35 36M60 18Q54 15 51 23M72 30Q60 27 61 36M46 54Q43 46 54 44Q65 42 67 49M26 55Q20 43 31 40Q46 39 47 32Q49 28 56 30M11 40Q9 33 17 33" stroke="#d94158" stroke-width="3.6" stroke-linecap="round" fill="none" opacity=".44"/>
+  <path d="M17 20Q19 16 24 17M31 15Q34 12 39 14M28 47Q29 44 35 44M52 36Q55 33 58 35" stroke="#ffefed" stroke-width="3" stroke-linecap="round" fill="none" opacity=".53"/>
+</svg>

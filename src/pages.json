@@ -13,6 +13,7 @@
     { "path": "pages/report/index", "style": { "navigationBarTitleText": "报告解析档案" } },
     { "path": "pages/predict/index", "style": { "navigationBarTitleText": "小亦 AI" } },
     { "path": "pages/risk/index", "style": { "navigationBarTitleText": "慢病风险评估报告" } },
+    { "path": "pages/risk/compare", "style": { "navigationBarTitleText": "报告对比" } },
     { "path": "pages/chat/index", "style": { "navigationBarTitleText": "小亦 AI" } },
     { "path": "pages/twin/index", "style": { "navigationBarTitleText": "数字孪生" } },
     { "path": "pages/metrics/index", "style": { "navigationBarTitleText": "今日健康数据" } },

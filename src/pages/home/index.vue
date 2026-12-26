@@ -1,15 +1,28 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import PageShell from '@/components/PageShell.vue'
 import BottomTabs from '@/components/BottomTabs.vue'
 import { useAgentStore } from '@/stores/agent'
 import { diseases, useHealthStore } from '@/stores/health'
 import { wearableFor } from '@/stores/wearables'
-import { openConversation, openPage } from '@/utils/navigation'
+import { openConversation, openPage, openRiskHistory, openRiskReport } from '@/utils/navigation'
+import { changeLabel, reportDate, riskColors } from '@/utils/risks'
 import TodayReadings from '@/components/TodayReadings.vue'
+import RiskSheet from '@/components/RiskSheet.vue'
 
 const store = useHealthStore()
 const agent = useAgentStore()
+const latest = computed(() => agent.reports[0])
+const selected = ref<number | null>(null)
+watch(() => latest.value.id, () => { selected.value = null })
+const scores = computed(() => diseases.slice(0, 3).map((name, i) => {
+  const value = latest.value.member.risks[i]
+  const previous = agent.reports[1]?.member.risks[i]
+  return {
+    name, value, color: riskColors[i], change: changeLabel(value, previous, true),
+    direction: previous == null || previous === value ? 'flat' : value < previous ? 'down' : 'up',
+  }
+}))
 const predictionAction = computed(() => agent.active?.job ? '查看预测进度'
   : agent.active?.draft ? '继续填写预测资料' : '开始新的 AI 预测')
 const showMessages = ref(false)
@@ -27,6 +40,7 @@ function messages() {
 function readMessage(page: 'metrics' | 'risk' | 'chat') {
   showMessages.value = false
   if (page === 'chat') openConversation('tasks')
+  else if (page === 'risk') openRiskReport(latest.value.id)
   else openPage(page)
 }
 </script>
@@ -56,18 +70,23 @@ function readMessage(page: 'metrics' | 'risk' | 'chat') {
         </view>
 
         <view class="card risks">
-          <button class="card-heading" aria-label="上次风险评估详情" @click="openPage('risk')">
-            <text>上次风险评估</text>
-            <view class="details">详情<view class="chevron" /></view>
-          </button>
-          <view class="subtitle">未来 3 年发病概率 · 示例</view>
-          <button class="scores" aria-label="查看慢病风险报告" @click="openPage('risk')">
-            <view v-for="(disease, i) in diseases" :key="disease" class="score">
-              <view class="amount">{{ agent.latestRisks[i] }}<text>%</text></view>
-              <view class="disease">{{ disease }}</view>
-            </view>
-          </button>
-          <button class="predict" @click="openConversation('predict')">{{ predictionAction }}</button>
+          <view class="card-heading">
+            <text>最新风险评估</text>
+            <button class="details history" @click="openRiskHistory()">历史报告<view class="chevron" /></button>
+          </view>
+          <view class="subtitle">{{ reportDate(latest.created) }} · 未来 3 年发病概率 · 示例</view>
+          <view class="scores">
+            <button v-for="(item, i) in scores" :key="item.name" class="score" @click="selected = i"
+              :aria-label="item.name + ' ' + item.value + '%，查看风险解读'">
+              <view class="amount" :style="{ color: item.color }">{{ item.value }}<text>%</text></view>
+              <view class="disease">{{ item.name }}<view class="chevron" /></view>
+              <view class="change" :class="item.direction">{{ item.change }}</view>
+            </button>
+          </view>
+          <view class="risk-actions">
+            <button class="full-report" @click="openRiskReport(latest.id)">完整报告</button>
+            <button class="predict" @click="openConversation('predict')">{{ predictionAction }}</button>
+          </view>
         </view>
 
         <view class="card health">
@@ -80,6 +99,7 @@ function readMessage(page: 'metrics' | 'risk' | 'chat') {
       </view>
     </scroll-view>
     <BottomTabs current="home" @reselect="toTop" />
+    <RiskSheet v-if="selected !== null" :report="latest" :disease="selected" @close="selected = null" />
 
     <view v-if="showMessages" class="veil" @click="showMessages = false">
       <view class="messages" @click.stop>
@@ -100,7 +120,7 @@ function readMessage(page: 'metrics' | 'risk' | 'chat') {
           <image src="/static/icons/analysis.svg" />
           <view>
             <text>风险报告可查看</text>
-            <view class="summary">查看三项慢病风险示例和小亦 AI 的解读</view>
+            <view class="summary">查看各项慢病风险示例和小亦 AI 的解读</view>
           </view>
         </button>
         <button class="notice" @click="readMessage('chat')">
@@ -124,7 +144,7 @@ $teal: #008d78;
   /* #ifdef H5 */
   /* Share available vertical space across the cards, keeping type and touch targets legible. */
   @supports (height: 100dvh) {
-    --room: clamp(-17rpx, 10dvh - 152rpx - (env(safe-area-inset-top, 0px) + var(--safe-bottom)) / 10, 11rpx);
+    --room: clamp(-17rpx, 10dvh - 158rpx - (env(safe-area-inset-top, 0px) + var(--safe-bottom)) / 10, 11rpx);
   }
   /* #endif */
 }
@@ -210,6 +230,7 @@ $teal: #008d78;
   line-height: 1.2;
 }
 .risks .card-heading, .subtitle { padding-left: 10rpx; }
+.history { height: 72rpx; padding-left: 20rpx; }
 .details {
   display: flex;
   align-items: center;
@@ -218,37 +239,57 @@ $teal: #008d78;
   font-weight: 600;
 }
 .chevron { width: 20rpx; height: 20rpx; margin: 0 4rpx 0 10rpx; border: solid $teal; border-width: 4rpx 4rpx 0 0; transform: rotate(45deg); }
-.subtitle { margin-top: 6rpx; font-size: 29rpx; line-height: 42rpx; color: #5b6670; }
+.subtitle { margin-top: 6rpx; font-size: 28rpx; line-height: 42rpx; color: #5b6670; }
 .scores {
   display: flex;
   align-items: center;
-  width: calc(100% + 56rpx);
-  margin: calc(22rpx + var(--room)) -28rpx calc(28rpx + var(--room));
+  margin: calc(22rpx + var(--room)) -17rpx calc(28rpx + var(--room));
 }
 .score {
   flex: 1;
   position: relative;
-  & + &::before { content: ''; position: absolute; left: 0; top: 10%; height: 86%; width: 1px; background: #d9e0e6; }
+  & + &::before { content: ''; position: absolute; left: 0; top: 6%; height: 94%; width: 1px; background: #d9e0e6; }
 }
 .amount {
-  color: #f47c00;
   font-weight: 730;
   font-size: 63rpx;
   line-height: 73rpx;
   letter-spacing: -2rpx;
   text { font-size: 48rpx; }
 }
-.score:nth-child(2) .amount { color: #00a285; }
-.score:nth-child(3) .amount { color: #1385f8; }
-.disease { font-size: 33rpx; line-height: 45rpx; font-weight: 550; }
-.predict {
-  width: 100%;
-  line-height: 80rpx;
-  font-size: 36rpx;
-  font-weight: 650;
-  background: linear-gradient(103deg,#00a288,#009681 70%,#008675);
-  color: white;
-  border-radius: 25rpx;
+.disease {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 33rpx;
+  line-height: 45rpx;
+  font-weight: 590;
+  .chevron { width: 15rpx; height: 15rpx; border-width: 4rpx 4rpx 0 0; margin-left: 7rpx; }
+}
+.change {
+  margin: 12rpx 12rpx 0;
+  border-radius: 13rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  line-height: 47rpx;
+  white-space: nowrap;
+  color: #546470;
+  background: #ecf1f5;
+  &.down { color: #007956; background: #ddf9ec; }
+  &.up { color: #b74922; background: #fff0e7; }
+}
+.risk-actions {
+  display: flex;
+  gap: 18rpx;
+  button {
+    height: 85rpx;
+    line-height: 81rpx;
+    font-size: 33rpx;
+    font-weight: 650;
+    border-radius: 21rpx;
+  }
+  .full-report { width: 35%; border: 2rpx solid $teal; color: #007f6b; }
+  .predict { flex: 1; background: linear-gradient(103deg,#00a288,#009681 70%,#008675); color: #fff; }
 }
 .health { padding-bottom: calc(34rpx + var(--room)); }
 .veil {

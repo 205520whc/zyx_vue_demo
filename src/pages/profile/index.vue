@@ -2,7 +2,7 @@
 import PageShell from '@/components/PageShell.vue'
 import BottomTabs from '@/components/BottomTabs.vue'
 import { useHealthStore } from '@/stores/health'
-import { openConversation, openPage } from '@/utils/navigation'
+import { openConversation, openPage, openRiskHistory } from '@/utils/navigation'
 import { useAgentStore } from '@/stores/agent'
 
 const store = useHealthStore()
@@ -13,6 +13,12 @@ const links = [
   { page: 'devices', title: '设备与家庭共享', icon: 'link' },
   { page: 'chat', title: '今日健康任务', icon: 'checkbox' },
 ] as const
+
+function go(page: typeof links[number]['page']) {
+  if (page === 'risk') return openRiskHistory()
+  if (page === 'chat') return openConversation('tasks')
+  openPage(page)
+}
 
 function reset() {
   uni.showModal({
@@ -48,11 +54,12 @@ function reset() {
         </view>
         <view class="heading">{{ store.owner }}的健康档案</view>
         <view class="card">
-          <button v-for="link in links" :key="link.page" class="line" @click="link.page === 'chat' ? openConversation('tasks') : openPage(link.page)">
+          <button v-for="link in links" :key="link.page" class="line" @click="go(link.page)">
             <uni-icons :type="link.icon" size="22" color="#008e7c" />
             <text class="text">{{ link.title }}</text>
             <text v-if="link.page === 'devices'" class="small">2 台模拟设备</text>
             <text v-if="link.page === 'archive'" class="small">{{ store.member.reportCount }} 份报告</text>
+            <text v-if="link.page === 'risk'" class="small">{{ agent.reports.length }} 份报告</text>
             <uni-icons type="right" color="#8c9d9b" size="17" />
           </button>
         </view>

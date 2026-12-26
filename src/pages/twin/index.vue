@@ -1,17 +1,27 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { onReady, onResize, onHide, onShow } from '@dcloudio/uni-app'
+import { onLoad, onReady, onResize, onHide, onShow } from '@dcloudio/uni-app'
 import PageShell from '@/components/PageShell.vue'
 import BottomTabs from '@/components/BottomTabs.vue'
 import FamilySwitch from '@/components/FamilySwitch.vue'
 import { useAgentStore } from '@/stores/agent'
 import { useHealthStore, diseases } from '@/stores/health'
+import { openRiskReport, takeRiskTarget } from '@/utils/navigation'
+import { reportLabel } from '@/utils/risks'
 import { layoutFor } from './layout'
 import OrganMotion from './OrganMotion.vue'
+import AssessmentTimeline from './AssessmentTimeline.vue'
 
 const health = useHealthStore()
 const agent = useAgentStore()
 const owner = computed(() => health.member.id)
+// The default view follows newly completed predictions. Explicit historical
+// selections are tied to a report ID, even when several share the same date.
+const reportId = ref('')
+const selected = computed(() => agent.findReport(reportId.value) ?? agent.reports[0])
+const caption = computed(() => reportLabel(selected.value, agent.reports)
+  + (selected.value.id === agent.reports[0].id ? ' · 最新报告' : ' · 历史报告') + ' · 示例数据')
+onLoad(options => { reportId.value = options?.report ?? '' })
 const portrait = computed(() => '/static/twins/' + owner.value + '.webp')
 const page = getCurrentInstance()!
 const size = ref({ width: 0, height: 0 })
@@ -74,9 +84,14 @@ function loaded(event: Event, ok: boolean) {
 }
 watch(owner, () => {
   finish()
+  reportId.value = ''
   state.value = 'loading'
 }, { flush: 'sync' })
-onShow(() => { visible.value = true })
+onShow(() => {
+  const target = takeRiskTarget('twin')
+  if (target) reportId.value = target.report ?? ''
+  visible.value = true
+})
 onHide(() => {
   visible.value = false
   finish()
@@ -87,9 +102,9 @@ onBeforeUnmount(() => {
   preference.removeEventListener?.('change', updatePreference)
   // #endif
 })
-function report(index: number) {
+function report(index?: number) {
   finish()
-  uni.navigateTo({ url: '/pages/risk/index?disease=' + index })
+  openRiskReport(selected.value.id, index)
 }
 </script>
 
@@ -100,12 +115,12 @@ function report(index: number) {
       <view class="twin-poster">
         <view class="heading">
           <view class="headline">未来 3 年发病概率</view>
-          <view class="caption">上次风险评估 · 示例数据</view>
+          <view class="caption">{{ caption }}</view>
           <!-- #ifdef MP-WEIXIN -->
           <button class="mp-action" @click="activate">{{ action }}</button>
           <!-- #endif -->
         </view>
-        <view class="twin-stage" :class="state" :style="'--duration:' + duration + 'ms'">
+        <view class="twin-stage" :class="[state, { compact: size.height < size.width * 1.16 }]" :style="'--duration:' + duration + 'ms'">
           <view class="ambient" />
           <view class="stars" aria-hidden="true">
             <view v-for="n in 16" :key="n" class="star" />
@@ -141,14 +156,15 @@ function report(index: number) {
                 <button class="anchor" :style="pin.point" :aria-label="'查看' + diseases[i] + '解读'" @click="report(i)">
                   <view class="point" />
                 </button>
-                <button class="risk" :style="pin.card" :aria-label="diseases[i] + ' ' + agent.latestRisks[i] + '%，查看解读'" @click="report(i)">
+                <button class="risk" :style="pin.card" :aria-label="diseases[i] + ' ' + selected.member.risks[i] + '%，查看解读'" @click="report(i)">
                   <text class="disease">{{ diseases[i] }}</text>
-                  <view class="probability">{{ agent.latestRisks[i] }}<text>%</text></view>
+                  <view class="probability">{{ selected.member.risks[i] }}<text>%</text></view>
                 </button>
               </view>
             </template>
           </template>
         </view>
+        <AssessmentTimeline :key="owner" :selected="selected.id" @select="reportId = $event" @report="report()" />
       </view>
     </scroll-view>
     <BottomTabs current="twin" @reselect="activate" />
@@ -164,11 +180,11 @@ function report(index: number) {
   height: 100%;
   min-height: 1020rpx;
 }
-.heading { position: relative; flex: none; padding: 19rpx 0 6rpx; text-align: center; }
+.heading { position: relative; flex: none; padding: 12rpx 0 0; text-align: center; }
 .headline { font-size: 51rpx; font-weight: 740; line-height: 1.25; }
 .caption { font-size: 28rpx; line-height: 1.55; margin-top: 4rpx; color: #456965; }
 .mp-action {
-  position: absolute; right: 16rpx; bottom: 0;
+  position: absolute; right: 16rpx; top: 12rpx;
   font-size: 26rpx; font-weight: 600; color: #00715f; padding: 12rpx;
 }
 .twin-stage {
@@ -229,6 +245,13 @@ function report(index: number) {
 .probability {
   font-size: 60rpx; font-weight: 740; color: var(--hue); line-height: 1.1;
   text { font-size: 43rpx; margin-left: 2rpx; }
+}
+.compact {
+  .disease { font-size: 30rpx; }
+  .probability {
+    font-size: 48rpx;
+    text { font-size: 36rpx; }
+  }
 }
 .lead {
   position: absolute; height: 0; transform-origin: left center; pointer-events: none;

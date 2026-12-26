@@ -32,7 +32,10 @@ onLoad(options => {
   }
   if (topic === 'predict' || topic === 'risk' || topic === 'tasks') agent.openTopic(topic, options?.report)
 })
-onShow(() => agent.resumeJobs())
+onShow(() => {
+  agent.resumeJobs()
+  scrollLatest()
+})
 onReady(() => scrollLatest())
 
 async function scrollTo(id: string) {
